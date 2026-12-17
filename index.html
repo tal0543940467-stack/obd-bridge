@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>גשר אבחון: בדיקת חיבור</title>
+<style>
+  :root {
+    --bg: #0f1216; --card: #181d23; --line: #2a3139; --text: #e8edf2; --dim: #8a96a3;
+    --accent: #2f9bff; --ok: #2ecc71; --bad: #ff5c5c; --warn: #f5b041;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.45 -apple-system, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--dim); font-size: 14px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); flex: none; }
+  .dot.on { background: var(--ok); }
+  .dot.busy { background: var(--warn); }
+  button {
+    font: inherit; border: 0; border-radius: 12px; padding: 12px 14px; color: #fff;
+    background: var(--accent); flex: 1; -webkit-tap-highlight-color: transparent;
+  }
+  button.secondary { background: #2b333c; }
+  button:disabled { opacity: .4; }
+  input {
+    font: inherit; flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: #0c0f13; color: var(--text); direction: ltr;
+  }
+  #log {
+    background: #0c0f13; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+    height: 280px; overflow-y: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap;
+  }
+  .l-out { color: #9fd0ff; } .l-in { color: #b6f5c9; } .l-sys { color: var(--dim); } .l-err { color: var(--bad); }
+  .warn { background: #3a2a10; border-color: #6b4c16; color: #ffd89a; display: none; }
+  label { color: var(--dim); font-size: 14px; display: block; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+  <h1>גשר אבחון לרכב</h1>
+  <div class="sub">שלב ראשון: בדיקת החיבור בין האייפון לבקר</div>
+
+  <div class="card warn" id="noBt">
+    הדפדפן הזה לא תומך בבלוטות'. פותחים את הדף בספארי עם התוסף מופעל ומאושר לאתר הזה, או בדפדפן בלופיי.
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <span class="dot" id="dot"></span>
+      <span id="status">לא מחובר</span>
+    </div>
+    <div class="row">
+      <button id="btnConnect">התחבר לבקר</button>
+      <button id="btnDisconnect" class="secondary" disabled>נתק</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>ערוץ פקודות</label>
+    <div class="row">
+      <button id="btnPing" class="secondary" disabled>בדיקת דופק</button>
+      <button id="btnInfo" class="secondary" disabled>פרטי הבקר</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>ערוץ נתונים: מה שנשלח אמור לחזור מהבקר</label>
+    <div class="row">
+      <input id="txt" value="hello" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="btnSend" disabled style="flex:none">שלח</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <label style="margin:0">יומן</label>
+      <button id="btnClear" class="secondary" style="flex:none;padding:6px 12px;font-size:14px">נקה</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+<script>
+const NUS     = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const CTRL    = '7d1e0001-5f3a-4c2b-9b8e-2a6c4f1d0e01';
+const CMD     = '7d1e0002-5f3a-4c2b-9b8e-2a6c4f1d0e01';
+const EVT     = '7d1e0003-5f3a-4c2b-9b8e-2a6c4f1d0e01';
+const CHUNK   = 20;   // safe BLE write size
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+let device = null, chRx = null, chCmd = null;
+
+function log(text, cls = 'l-sys') {
+  const d = document.createElement('div');
+  const t = new Date().toLocaleTimeString('he-IL', { hour12: false });
+  d.className = cls;
+  d.textContent = t + '  ' + text;
+  $('log').appendChild(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+function setState(kind, text) {
+  $('dot').className = 'dot' + (kind === 'on' ? ' on' : kind === 'busy' ? ' busy' : '');
+  $('status').textContent = text;
+  const on = kind === 'on';
+  $('btnConnect').disabled = kind !== 'off';
+  $('btnDisconnect').disabled = !on;
+  ['btnPing', 'btnInfo', 'btnSend'].forEach(id => $(id).disabled = !on);
+}
+
+async function writeChunks(ch, bytes) {
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    const part = bytes.slice(i, i + CHUNK);
+    if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) {
+      await ch.writeValueWithoutResponse(part);
+    } else {
+      await ch.writeValue(part);
+    }
+  }
+}
+
+async function sendCommand(text) {
+  if (!chCmd) return;
+  log('פקודה ← ' + text, 'l-out');
+  await writeChunks(chCmd, enc.encode(text));
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    $('noBt').style.display = 'block';
+    log('אין תמיכה בבלוטות\' בדפדפן הזה', 'l-err');
+    return;
+  }
+  try {
+    setState('busy', 'מחפש...');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [NUS] }, { namePrefix: 'OBD Bridge' }],
+      optionalServices: [NUS, CTRL]
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    log('נבחר: ' + (device.name || 'ללא שם'));
+
+    setState('busy', 'מתחבר...');
+    const server = await device.gatt.connect();
+
+    const nus = await server.getPrimaryService(NUS);
+    chRx = await nus.getCharacteristic(NUS_RX);
+    const chTx = await nus.getCharacteristic(NUS_TX);
+    await chTx.startNotifications();
+    chTx.addEventListener('characteristicvaluechanged', e => {
+      log('נתונים → ' + dec.decode(e.target.value), 'l-in');
+    });
+
+    const ctrl = await server.getPrimaryService(CTRL);
+    chCmd = await ctrl.getCharacteristic(CMD);
+    const chEvt = await ctrl.getCharacteristic(EVT);
+    await chEvt.startNotifications();
+    chEvt.addEventListener('characteristicvaluechanged', e => {
+      log('אירוע → ' + dec.decode(e.target.value), 'l-in');
+    });
+
+    setState('on', 'מחובר לבקר');
+    log('החיבור הצליח, שני הערוצים פעילים');
+    await sendCommand('INFO');
+  } catch (err) {
+    log('שגיאה: ' + (err && err.message ? err.message : err), 'l-err');
+    try { if (device && device.gatt.connected) device.gatt.disconnect(); } catch (_) {}
+    setState('off', 'לא מחובר');
+  }
+}
+
+function onDisconnected() {
+  chRx = chCmd = null;
+  setState('off', 'החיבור נותק');
+  log('הבקר התנתק');
+}
+
+$('btnConnect').onclick = connect;
+$('btnDisconnect').onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); };
+$('btnPing').onclick = () => sendCommand('PING').catch(e => log('שגיאה: ' + e.message, 'l-err'));
+$('btnInfo').onclick = () => sendCommand('INFO').catch(e => log('שגיאה: ' + e.message, 'l-err'));
+$('btnSend').onclick = async () => {
+  const text = $('txt').value;
+  if (!text || !chRx) return;
+  log('נתונים ← ' + text, 'l-out');
+  try { await writeChunks(chRx, enc.encode(text)); }
+  catch (e) { log('שגיאה: ' + e.message, 'l-err'); }
+};
+$('btnClear').onclick = () => { $('log').innerHTML = ''; };
+
+if (!navigator.bluetooth) {
+  $('noBt').style.display = 'block';
+  log('לא נמצאה תמיכה בבלוטות\'. בדוק שהתוסף מופעל ומאושר לאתר הזה.', 'l-err');
+} else {
+  log('הדפדפן תומך בבלוטות\'. לחץ על התחבר לבקר.');
+}
+setState('off', 'לא מחובר');
+</script>
+</body>
+</html>
