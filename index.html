@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e0d10">
 <title>PLUG IN. BREAK STUFF.</title>
-<link rel="icon" href="data:,">
-<link rel="apple-touch-icon" href="assets/icon_obd_180.png">
+<link rel="icon" href="assets/favicon_home.png">
+<link rel="apple-touch-icon" href="assets/icon_home_180.png">
 <link rel="stylesheet" href="shared/punk.css">
 <style>
   #home { padding-top: max(30px, env(safe-area-inset-top)); overflow: hidden; }
@@ -16,8 +16,8 @@
   .shout .l2 { font-size: clamp(58px, 21vw, 98px); color: var(--asphalt); background: var(--mag); padding: 2px 14px 0 10px; margin: 2px 0 0 6%;
     transform: rotate(3deg) skewX(-6deg); clip-path: polygon(0 6%, 4% 0, 100% 4%, 97% 100%, 2% 94%); }
   .shout .l3 { font-size: clamp(50px, 18vw, 86px); color: var(--acid); transform: rotate(-4deg); margin: -4px 0 0 2%; }
-  .shout .splat { position: absolute; width: 70%; height: 120%; right: -10%; top: -10%; --img: url(assets/splat1.webp); --c: var(--teal); opacity: .35; z-index: -1; }
-  .shout .dr { display: block; height: 60px; margin: -18px 18% 0 6%; --img: url(assets/drips.webp); --c: var(--mag); }
+  .shout .splat { position: absolute; width: 70%; height: 120%; right: -10%; top: -10%; -webkit-mask: url(assets/splat1.webp) center / contain no-repeat; mask: url(assets/splat1.webp) center / contain no-repeat; --c: var(--teal); opacity: .35; z-index: -1; }
+  .shout .dr { display: block; height: 60px; margin: -18px 18% 0 6%; -webkit-mask: url(assets/drips.webp) center / contain no-repeat; mask: url(assets/drips.webp) center / contain no-repeat; --c: var(--mag); }
   @keyframes shake { 0% { transform: rotate(-6deg) translate(0,0) } 50% { transform: rotate(-5.4deg) translate(1px,-1px) } }
   .apps { display: flex; justify-content: center; gap: clamp(20px, 8vw, 40px); margin: 28px 0 18px; }
   .app { border: 0; background: none; cursor: pointer; display: grid; gap: 10px; justify-items: center; color: var(--bone); font-size: 15px; letter-spacing: .12em; }
@@ -27,10 +27,11 @@
   .app small { color: var(--smoke); font-size: 12px; letter-spacing: .04em; }
   #home .note { font-size: 13px; color: var(--smoke); text-align: center; margin-top: 18px; }
   #home .sound { margin: 6px auto 0; width: auto; display: flex; min-height: 44px; font-size: 15px; }
-  #home .deco-smile { position: absolute; width: 130px; height: 130px; left: -40px; bottom: 10px; --img: url(assets/smiley.webp); --c: var(--mag); opacity: .8; transform: rotate(18deg); }
-  #home .deco-x { position: absolute; width: 100px; height: 100px; right: -26px; top: 26px; --img: url(assets/x.webp); --c: var(--acid); transform: rotate(10deg); }
+  #home .deco-smile { position: absolute; width: 130px; height: 130px; left: -40px; bottom: 10px; -webkit-mask: url(assets/smiley.webp) center / contain no-repeat; mask: url(assets/smiley.webp) center / contain no-repeat; --c: var(--mag); opacity: .8; transform: rotate(18deg); }
+  #home .deco-x { position: absolute; width: 100px; height: 100px; right: -26px; top: 26px; -webkit-mask: url(assets/x.webp) center / contain no-repeat; mask: url(assets/x.webp) center / contain no-repeat; --c: var(--acid); transform: rotate(10deg); }
 
   .app { text-decoration: none; min-width: 120px; }
+  #home .homelogo { display: block; width: 64px; height: 64px; border-radius: 15px; margin: 0 0 6px 4px; transform: rotate(-4deg); box-shadow: 0 0 0 2px #000; }
   #home .tools { text-align: center; margin-top: 10px; font-size: 13px; }
   #home .tools a { color: var(--smoke); }
 </style>
@@ -38,6 +39,7 @@
 <body>
 <section class="screen on" id="home">
   <i class="m deco deco-x"></i><i class="m deco deco-smile"></i>
+  <img class="homelogo pop" src="assets/icon_home_180.png" alt="">
   <h1 class="spray shout">
     <i class="m deco splat"></i>
     <span class="l1 reveal">PLUG IN.</span>

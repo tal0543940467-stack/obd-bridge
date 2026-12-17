@@ -1,5 +1,5 @@
 // sw.js - keeps both apps working with no reception (garage). Cache first, refresh in the background.
-const CACHE = 'punk-f798fc3ff6';
+const CACHE = 'punk-e4ffa68e79';
 const FILES = [
 "./",
 "./assets/arrow.webp",
@@ -9,6 +9,7 @@ const FILES = [
 "./assets/crown.webp",
 "./assets/drips.webp",
 "./assets/engine.webp",
+"./assets/favicon_home.png",
 "./assets/grain.png",
 "./assets/ic_battery.webp",
 "./assets/ic_fuel.webp",
@@ -21,6 +22,7 @@ const FILES = [
 "./assets/ic_thermo.webp",
 "./assets/ic_trash.webp",
 "./assets/icon_bt_180.png",
+"./assets/icon_home_180.png",
 "./assets/icon_obd_180.png",
 "./assets/logo_bt.webp",
 "./assets/logo_obd.webp",
