@@ -1,0 +1,14 @@
+{
+  "name": "OBD SCAN",
+  "short_name": "OBD SCAN",
+  "description": "Car diagnostics through the ESP32 bridge",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#0e0d10",
+  "theme_color": "#0e0d10",
+  "icons": [
+    { "src": "../assets/icon_obd_180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "../assets/icon_obd_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

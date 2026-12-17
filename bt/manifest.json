@@ -1,0 +1,14 @@
+{
+  "name": "BLUETOOTH",
+  "short_name": "BLUETOOTH",
+  "description": "Serial Bluetooth terminal through the ESP32 bridge",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#0e0d10",
+  "theme_color": "#0e0d10",
+  "icons": [
+    { "src": "../assets/icon_bt_180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "../assets/icon_bt_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

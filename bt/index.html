@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0d10">
+<meta name="apple-mobile-web-app-title" content="BLUETOOTH">
+<title>BLUETOOTH</title>
+<link rel="icon" href="data:,">
+<link rel="apple-touch-icon" href="../assets/icon_bt_180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../shared/punk.css">
+<style>
+  .hero { position: relative; height: clamp(170px, 50vw, 230px); margin: 0 auto; max-width: 280px; }
+  .hero .splat { position: absolute; inset: 20px 30px 40px 10px; --img: url(../assets/splat1.webp); --c: var(--mag); opacity: .5; }
+  .hero .ring { position: absolute; inset: 6% 10% 8%; --img: url(../assets/ring.webp); --c: var(--teal); }
+  .hero .rune { position: absolute; inset: 26% 34% 28%; --img: url(../assets/rune.webp); --c: var(--bone); }
+  .hero.live .ring { animation: spin 6s linear infinite; }
+  .bt-logo { position: relative; width: 150px; height: 70px; flex: none; }
+  .bt-logo .crown { position: absolute; width: 34px; height: 28px; top: -4px; left: -6px; --img: url(../assets/crown.webp); --c: var(--teal); transform: rotate(-14deg); }
+  .bt-logo .word { position: absolute; inset: 8px 0 4px; --img: url(../assets/logo_bt.webp); --c: var(--bone); }
+  .bigtitle { text-align: center; transform-origin: center !important; margin-inline: auto; }
+  .term .body { height: 42vh; min-height: 200px; font-size: 15px; }
+  .term .s { color: var(--vga-cyan); } .term .r { color: var(--vga-grey); } .term .e { color: var(--vga-red); } .term .t { color: #555; }
+  .evlog .body { height: 34vh; min-height: 180px; font-size: 14px; }
+  .evlog .y { color: var(--vga-yellow); } .evlog .g { color: var(--vga-green); } .evlog .r { color: var(--vga-red); } .evlog .c { color: var(--vga-cyan); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin: 8px 0 0; }
+  .legend .c { color: var(--vga-cyan); } .legend .g { color: var(--vga-grey); }
+  .sendrow { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+  .sendrow label { display: grid; gap: 4px; font-size: 12px; color: var(--smoke); letter-spacing: .08em; }
+  .sendrow select { width: 100%; }
+  .macroedit { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) auto; gap: 8px; margin-top: 10px; }
+  .macroedit .in { width: 100%; font-size: 15px; }
+  .macroedit button { background: var(--teal); color: #000; border: 0; font: 15px Vga, monospace; padding: 0 12px; cursor: pointer; min-height: 44px; }
+  .chips.editing .chipbtn { border-style: dashed; }
+  .chips.editing .chipbtn::after { content: ' ×'; color: var(--blood); }
+  .savedcard .nm { font: 24px/1.1 Marker, sans-serif; overflow-wrap: anywhere; }
+  .notice { border: 2px dashed var(--rust); color: var(--rust); padding: 10px 12px; font-size: 14px; margin: 10px 0; }
+  .cl { min-height: 1.4em; font-size: 14px; }
+</style>
+</head>
+<body data-app="bt">
+<div class="m wipe" style="--img:url(../assets/torn_strip.webp)"></div>
+
+<!-- ================= HOME ================= -->
+<section class="screen" id="home" data-app="bt">
+  <div class="hdr"><a class="back" href="../">&larr; APPS</a><div class="bt-logo"><i class="m crown pop"></i><i class="m word reveal"></i></div></div>
+  <div class="banner hidden" id="noBt"></div>
+  <div class="hero" id="hero"><i class="m splat"></i><i class="m ring spin"></i><i class="m rune flicker"></i></div>
+  <h1 class="spray title reveal bigtitle">CONNECT ANYTHING</h1>
+  <p class="explain" style="text-align:center;margin-inline:auto">Talk to any serial Bluetooth device (HC-05, ELM327, a GPS...) through your ESP32 bridge.</p>
+
+  <div class="label">Status</div>
+  <div class="card">
+    <dl class="kv">
+      <dt>Bridge</dt><dd id="hBridge" class="dim">not connected</dd>
+      <dt>Device</dt><dd id="hDevice" class="dim">-</dd>
+      <dt>Saved</dt><dd id="hSaved" class="dim">-</dd>
+    </dl>
+  </div>
+  <p class="explain" id="hHint"></p>
+
+  <div class="stack" id="hOff">
+    <button class="btn fill" id="btnBridge"><span class="txt">CONNECT BRIDGE<small>pick "OBD Bridge" in the list</small></span><i class="m arrow" style="--img:url(../assets/arrow.webp)"></i></button>
+  </div>
+  <div class="stack hidden" id="hOn">
+    <button class="btn fill" data-go="devices"><span class="txt">FIND A DEVICE<small>scan and connect</small></span><i class="m arrow" style="--img:url(../assets/arrow.webp)"></i></button>
+    <button class="btn" data-go="term"><span class="txt">OPEN TERMINAL<small>send and read data</small></span></button>
+  </div>
+  <div class="stack"><button class="btn slim" data-sound></button></div>
+</section>
+
+<!-- ================= DEVICES ================= -->
+<section class="screen" id="devices" data-app="bt">
+  <div class="hdr"><button class="back" data-go="home">&larr; HOME</button><span class="chip off" id="chipDev">no device</span></div>
+  <h2 class="spray title reveal">DEVICES</h2>
+  <p class="explain">The bridge listens for classic Bluetooth devices around it and connects to the one you pick. It remembers it and reconnects by itself.</p>
+
+  <div class="card savedcard hidden" id="savedCard">
+    <div class="label" style="margin-top:0">Saved device</div>
+    <div class="nm" id="savedName">-</div>
+    <div class="dim small" id="savedMac"></div>
+    <div class="dim small" id="savedState" style="margin-top:6px"></div>
+    <div class="row2" style="margin-top:12px">
+      <button class="btn slim" id="btnDevNow">CONNECT NOW</button>
+      <button class="btn slim" id="btnDevOff">DISCONNECT</button>
+    </div>
+    <div class="stack"><button class="btn slim danger" id="btnForget"><span class="txt">FORGET IT<small>stop reconnecting and remove the pairing</small></span></button></div>
+  </div>
+
+  <div class="label">Pairing PIN</div>
+  <div class="field">
+    <input class="in short" id="pin" inputmode="numeric" autocomplete="off" maxlength="16" aria-label="Pairing PIN">
+    <span class="dim small">most modules: 1234 or 0000</span>
+  </div>
+  <div class="opts"><label><input type="checkbox" id="autoPin"><span><b>Try common PINs</b> (1234, 0000, 6789, 1111) if this one is rejected</span></label></div>
+
+  <div class="stack"><button class="btn fill" id="btnScan"><span class="txt">SCAN<small>takes about 12 seconds</small></span></button></div>
+  <div class="spinline hidden" id="scanLine"><i></i><span id="scanTxt">Listening...</span></div>
+  <div id="devList"></div>
+  <div class="label hidden" id="cLogLabel">Connection log</div>
+  <div class="dos hidden" id="cLogBox"><div class="bar"><span>CONNECT</span><span id="cLogState"></span></div><div class="body cl" id="cLog"></div></div>
+</section>
+
+<!-- ================= TERMINAL ================= -->
+<section class="screen" id="term" data-app="bt">
+  <div class="hdr"><button class="back" data-go="home">&larr; HOME</button><span class="chip off" id="chipTerm">no device</span></div>
+  <h2 class="spray title reveal">TERMINAL</h2>
+  <p class="explain">Type a line and tap <b>SEND</b>. Whatever the device answers shows up below.</p>
+  <div class="notice hidden" id="termNotice"></div>
+  <div class="dos term">
+    <div class="bar"><span id="termTitle">NO DEVICE</span><span><button id="btnClear">CLEAR</button><button id="btnCopyTerm">COPY</button></span></div>
+    <div class="body scroll" id="termOut"></div>
+  </div>
+  <form class="prompt" id="termForm"><span>&gt;</span><input id="termIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type here" aria-label="Text to send"><button>SEND</button></form>
+  <div class="legend"><span class="c">&#9632; you sent</span><span class="g">&#9632; device answered</span></div>
+  <div class="sendrow">
+    <label>LINE ENDING<select class="in" id="eol"><option value="">none</option><option value="\r">CR</option><option value="\n">LF</option><option value="\r\n">CR LF</option></select></label>
+    <label>TYPE AS<select class="in" id="mode"><option value="text">text</option><option value="hex">hex bytes</option></select></label>
+  </div>
+  <div class="opts" style="margin-top:12px">
+    <label><input type="checkbox" id="hexView"><span><b>Hex view</b>: show answers as raw bytes</span></label>
+    <label><input type="checkbox" id="times"><span><b>Times</b>: show when each line came</span></label>
+  </div>
+  <div class="label">Quick send <button class="chipbtn x" id="btnEditMacros" style="min-height:32px;padding:2px 8px;margin-inline-start:8px">EDIT</button></div>
+  <div class="chips" id="macros"></div>
+  <div class="macroedit hidden" id="macroForm">
+    <input class="in" id="mName" placeholder="name" maxlength="14" autocapitalize="off" aria-label="Button name">
+    <input class="in" id="mText" placeholder="text to send" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Text to send">
+    <button id="mAdd">ADD</button>
+  </div>
+  <div class="stack"><button class="btn slim" id="btnSaveTerm">SAVE LOG AS FILE</button></div>
+</section>
+
+<!-- ================= BRIDGE TOOLS ================= -->
+<section class="screen" id="tools" data-app="bt">
+  <div class="hdr"><button class="back" data-go="home">&larr; HOME</button><span class="chip off" id="chipBridge">offline</span></div>
+  <h2 class="spray title reveal">BRIDGE</h2>
+  <p class="explain">Checks and switches for the ESP32 itself.</p>
+  <div class="card"><dl class="kv">
+    <dt>Firmware</dt><dd id="tFw">-</dd>
+    <dt>Demo</dt><dd id="tDemo">off</dd>
+    <dt>Debug log</dt><dd id="tLog">off</dd>
+  </dl></div>
+  <div class="tiles">
+    <button class="tile" id="btnSelf"><i class="m" style="--img:url(../assets/ic_scan.webp)"></i><span>SELF TEST</span><small>is everything inside OK</small></button>
+    <button class="tile" id="btnSpeed"><i class="m" style="--img:url(../assets/bolt.webp)"></i><span>SPEED TEST</span><small>10 round trips, in ms</small></button>
+    <button class="tile" id="btnDemo"><i class="m" style="--img:url(../assets/ic_terminal.webp)"></i><span>DEMO</span><small>fake ELM327 inside the bridge</small></button>
+    <button class="tile" id="btnLog"><i class="m" style="--img:url(../assets/ic_record.webp)"></i><span>DEBUG LOG</span><small>bridge explains what it does</small></button>
+    <button class="tile" id="btnBonds"><i class="m" style="--img:url(../assets/ic_link.webp)"></i><span>PAIRINGS</span><small>devices it is paired with</small></button>
+    <button class="tile" id="btnStats"><i class="m" style="--img:url(../assets/ic_live.webp)"></i><span>TRAFFIC</span><small>bytes each way</small></button>
+  </div>
+  <div class="label">Bridge events</div>
+  <div class="dos evlog"><div class="bar"><span>EVENTS</span><span><button id="btnEvClear">CLEAR</button><button id="btnEvCopy">COPY</button></span></div><div class="body scroll" id="evOut"></div></div>
+  <div class="stack">
+    <button class="btn slim danger" id="btnClearBonds"><span class="txt">CLEAR ALL PAIRINGS<small>use when a device refuses to pair again</small></span></button>
+    <button class="btn slim danger" id="btnReboot">RESTART BRIDGE</button>
+    <button class="btn slim" id="btnBridgeOff">DISCONNECT BRIDGE</button>
+  </div>
+  <p class="version" id="ver"></p>
+</section>
+
+<nav class="tabbar">
+  <a href="#home"><i class="m" style="--img:url(../assets/rune.webp)"></i><span>HOME</span></a>
+  <a href="#devices"><i class="m" style="--img:url(../assets/ic_scan.webp)"></i><span>DEVICES</span></a>
+  <a href="#term"><i class="m" style="--img:url(../assets/ic_terminal.webp)"></i><span>TERMINAL</span></a>
+  <a href="#tools"><i class="m" style="--img:url(../assets/ic_settings.webp)"></i><span>BRIDGE</span></a>
+</nav>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

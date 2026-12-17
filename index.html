@@ -1,381 +1,61 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e0d10">
+<title>PLUG IN. BREAK STUFF.</title>
 <link rel="icon" href="data:,">
-<title>גשר אבחון: מסוף בדיקות</title>
+<link rel="apple-touch-icon" href="assets/icon_obd_180.png">
+<link rel="stylesheet" href="shared/punk.css">
 <style>
-  :root {
-    --bg:#0f1216; --card:#181d23; --line:#2a3139; --text:#e8edf2; --dim:#8a96a3;
-    --accent:#2f9bff; --ok:#2ecc71; --bad:#ff5c5c; --warn:#f5b041;
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text);
-    font:16px/1.45 -apple-system,"SF Pro Text","Segoe UI",Arial,sans-serif;
-    padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom)); }
-  h1 { font-size:21px; margin:2px 0; }
-  h2 { font-size:15px; color:var(--dim); font-weight:600; margin:0 0 10px; }
-  .sub { color:var(--dim); font-size:13px; margin-bottom:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px; margin-bottom:11px; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .grow { flex:1; }
-  .dot { width:11px; height:11px; border-radius:50%; background:var(--bad); flex:none; }
-  .dot.on { background:var(--ok); } .dot.busy { background:var(--warn); }
-  button { font:inherit; border:0; border-radius:11px; padding:10px 12px; color:#fff; background:var(--accent);
-    -webkit-tap-highlight-color:transparent; }
-  button.s { background:#2b333c; }
-  button.small { padding:7px 10px; font-size:14px; }
-  button:disabled { opacity:.35; }
-  input[type=text] { font:inherit; min-width:0; padding:9px 11px; border-radius:11px; border:1px solid var(--line);
-    background:#0c0f13; color:var(--text); direction:ltr; }
-  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:14px; }
-  .kv span:nth-child(odd) { color:var(--dim); }
-  .mono { font-family:ui-monospace,Menlo,monospace; direction:ltr; unicode-bidi:plaintext; }
-  #devs .dev { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 4px;
-    border-top:1px solid var(--line); }
-  #devs .dev:first-child { border-top:0; }
-  #devs .name { font-weight:600; }
-  #devs .meta { color:var(--dim); font-size:12px; }
-  .empty { color:var(--dim); font-size:14px; padding:4px; }
-  #log, #term { background:#0c0f13; border:1px solid var(--line); border-radius:11px; padding:9px; overflow-y:auto;
-    font:12.5px/1.5 ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-all; }
-  #log { height:240px; } #term { height:170px; direction:ltr; text-align:left; }
-  .l-out { color:#9fd0ff; } .l-in { color:#b6f5c9; } .l-sys { color:var(--dim); } .l-err { color:var(--bad); } .l-ok { color:var(--ok); }
-  .warn { background:#3a2a10; border-color:#6b4c16; color:#ffd89a; display:none; }
-  .tests div { font-size:14px; padding:3px 0; }
-  .pass { color:var(--ok); } .fail { color:var(--bad); }
-  label.chk { display:flex; gap:6px; align-items:center; font-size:14px; color:var(--dim); }
-  .tag { font-size:12px; padding:2px 8px; border-radius:20px; background:#2b333c; color:var(--dim); }
-  .tag.on { background:#173d26; color:var(--ok); }
+  #home { padding-top: max(30px, env(safe-area-inset-top)); overflow: hidden; }
+  .shout { position: relative; margin: 10px 0 0; padding: 0 4px; font-weight: 400; }
+  .shout span { display: block; width: max-content; max-width: 100%; }
+  .shout .l1 { font-size: clamp(44px, 15vw, 70px); color: var(--bone); transform: rotate(-6deg); animation: shake .9s steps(2) infinite; }
+  .shout .l2 { font-size: clamp(58px, 21vw, 98px); color: var(--asphalt); background: var(--mag); padding: 2px 14px 0 10px; margin: 2px 0 0 6%;
+    transform: rotate(3deg) skewX(-6deg); clip-path: polygon(0 6%, 4% 0, 100% 4%, 97% 100%, 2% 94%); }
+  .shout .l3 { font-size: clamp(50px, 18vw, 86px); color: var(--acid); transform: rotate(-4deg); margin: -4px 0 0 2%; }
+  .shout .splat { position: absolute; width: 70%; height: 120%; right: -10%; top: -10%; --img: url(assets/splat1.webp); --c: var(--teal); opacity: .35; z-index: -1; }
+  .shout .dr { display: block; height: 60px; margin: -18px 18% 0 6%; --img: url(assets/drips.webp); --c: var(--mag); }
+  @keyframes shake { 0% { transform: rotate(-6deg) translate(0,0) } 50% { transform: rotate(-5.4deg) translate(1px,-1px) } }
+  .apps { display: flex; justify-content: center; gap: clamp(20px, 8vw, 40px); margin: 28px 0 18px; }
+  .app { border: 0; background: none; cursor: pointer; display: grid; gap: 10px; justify-items: center; color: var(--bone); font-size: 15px; letter-spacing: .12em; }
+  .app img { width: 108px; height: 108px; border-radius: 25px; box-shadow: 0 10px 0 -4px var(--bruise), 0 0 0 2px #000; transition: transform .1s; }
+  .app:active img { transform: scale(.92) rotate(-3deg); }
+  .app:nth-child(1) img { transform: rotate(-3deg); } .app:nth-child(2) img { transform: rotate(3deg); }
+  .app small { color: var(--smoke); font-size: 12px; letter-spacing: .04em; }
+  #home .note { font-size: 13px; color: var(--smoke); text-align: center; margin-top: 18px; }
+  #home .sound { margin: 6px auto 0; width: auto; display: flex; min-height: 44px; font-size: 15px; }
+  #home .deco-smile { position: absolute; width: 130px; height: 130px; left: -40px; bottom: 10px; --img: url(assets/smiley.webp); --c: var(--mag); opacity: .8; transform: rotate(18deg); }
+  #home .deco-x { position: absolute; width: 100px; height: 100px; right: -26px; top: 26px; --img: url(assets/x.webp); --c: var(--acid); transform: rotate(10deg); }
+
+  .app { text-decoration: none; min-width: 120px; }
+  #home .tools { text-align: center; margin-top: 10px; font-size: 13px; }
+  #home .tools a { color: var(--smoke); }
 </style>
 </head>
 <body>
-  <h1>גשר אבחון לרכב</h1>
-  <div class="sub">מסוף בדיקות, שלב שני</div>
-
-  <div class="card warn" id="noBt">הדפדפן הזה לא תומך בבלוטות'. פותחים בספארי עם התוסף מופעל ומאושר לאתר הזה, או בבלופיי.</div>
-
-  <!-- connection to the ESP32 -->
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <span class="dot" id="dot"></span><span id="status" class="grow">לא מחובר לבקר</span>
-      <span class="tag" id="demoTag">הדגמה כבויה</span>
-    </div>
-    <div class="row">
-      <button id="btnConnect" class="grow">התחבר לבקר</button>
-      <button id="btnDisconnect" class="s grow" disabled>נתק מהבקר</button>
-    </div>
+<section class="screen on" id="home">
+  <i class="m deco deco-x"></i><i class="m deco deco-smile"></i>
+  <h1 class="spray shout">
+    <i class="m deco splat"></i>
+    <span class="l1 reveal">PLUG IN.</span>
+    <span class="l2 reveal" style="animation-delay:.2s">BREAK</span>
+    <span class="l3 reveal" style="animation-delay:.4s">STUFF.</span>
+    <i class="m deco dr drip" style="animation-delay:.6s"></i>
+  </h1>
+  <div class="apps">
+    <a class="app" href="bt/"><img src="assets/icon_bt_180.png" alt="">BLUETOOTH<small>serial terminal</small></a>
+    <a class="app" href="obd/"><img src="assets/icon_obd_180.png" alt="">OBD SCAN<small>car diagnostics</small></a>
   </div>
-
-  <!-- bridge state -->
-  <div class="card">
-    <h2>מצב הגשר</h2>
-    <div class="kv">
-      <span>מצב</span><span id="kvState">לא ידוע</span>
-      <span>מכשיר שמור</span><span id="kvSaved">אין</span>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button id="btnSelf" class="s small need">בדיקה עצמית</button>
-      <button id="btnStats" class="s small need">מונים</button>
-      <button id="btnBonds" class="s small need">צימודים</button>
-      <label class="chk"><input type="checkbox" id="chkLog" class="need"> יומן מפורט</label>
-      <button id="btnReboot" class="s small need">הפעלה מחדש</button>
-    </div>
-  </div>
-
-  <!-- classic devices -->
-  <div class="card">
-    <h2>מכשירי בלוטות' קלאסי</h2>
-    <div class="row" style="margin-bottom:8px">
-      <button id="btnScan" class="need">סרוק</button>
-      <span style="color:var(--dim);font-size:14px">קוד צימוד</span>
-      <input type="text" id="pin" value="1234" style="width:84px" inputmode="numeric">
-    </div>
-    <div id="devs"><div class="empty">עוד לא נסרק</div></div>
-    <div class="row" style="margin-top:8px">
-      <button id="btnDevDisconnect" class="s small need">נתק מכשיר</button>
-      <button id="btnForget" class="s small need">שכח מכשיר שמור</button>
-    </div>
-  </div>
-
-  <!-- demo + automatic test -->
-  <div class="card">
-    <h2>בדיקות</h2>
-    <div class="row">
-      <button id="btnDemo" class="s need">הפעל הדגמה</button>
-      <button id="btnAuto" class="need">בדיקה אוטומטית</button>
-    </div>
-    <div class="sub" style="margin:8px 0 0">במצב הדגמה הבקר מדמה מתאם אבחון, בלי רכב. הבדיקה האוטומטית עובדת גם מול מתאם אמיתי.</div>
-    <div class="tests" id="tests"></div>
-  </div>
-
-  <!-- terminal -->
-  <div class="card">
-    <h2>מסוף</h2>
-    <div class="row" style="margin-bottom:8px">
-      <input type="text" id="txt" class="grow" value="ATI" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button id="btnSend" class="need">שלח</button>
-    </div>
-    <div class="row" style="margin-bottom:8px">
-      <button class="s small q need" data-q="ATZ">ATZ</button>
-      <button class="s small q need" data-q="ATI">ATI</button>
-      <button class="s small q need" data-q="ATRV">ATRV</button>
-      <button class="s small q need" data-q="ATDP">ATDP</button>
-      <button class="s small q need" data-q="0100">0100</button>
-      <button class="s small q need" data-q="010C">010C</button>
-      <button class="s small q need" data-q="03">03</button>
-      <label class="chk"><input type="checkbox" id="chkCR" checked> סוף שורה</label>
-    </div>
-    <div id="term"></div>
-  </div>
-
-  <!-- log -->
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px">
-      <h2 style="margin:0">יומן</h2>
-      <div class="row">
-        <button id="btnCopy" class="s small">העתק יומן</button>
-        <button id="btnClear" class="s small">נקה</button>
-      </div>
-    </div>
-    <div id="log"></div>
-  </div>
-
+  <button class="btn sound" data-sound></button>
+  <p class="note">Tip: add each app to the home screen from its own page, with <b>Open as Web App</b> turned off, so the Bluetooth extension keeps working.</p>
+  <p class="tools"><a href="console/">bridge test console</a></p>
+</section>
 <script type="module">
-import { Bridge } from './bridge.js';
-
-const $ = (id) => document.getElementById(id);
-const bridge = new Bridge();
-const STATE_HE = { IDLE:'ממתין', SCANNING:'סורק', CONNECTING:'מתחבר למכשיר', CONNECTED:'מחובר למכשיר', FAILED:'החיבור למכשיר נכשל' };
-let busy = false;
-const logLines = [];
-
-function stamp() { return new Date().toLocaleTimeString('he-IL', { hour12:false }); }
-function log(text, cls = 'l-sys') {
-  logLines.push(stamp() + '  ' + text);
-  const d = document.createElement('div');
-  d.className = cls; d.textContent = stamp() + '  ' + text;
-  $('log').appendChild(d);
-  while ($('log').childNodes.length > 400) $('log').firstChild.remove();
-  $('log').scrollTop = $('log').scrollHeight;
-}
-function term(text, cls) {
-  const d = document.createElement('span');
-  d.className = cls; d.textContent = text.replace(/\r\n?/g, '\n');
-  $('term').appendChild(d);
-  $('term').scrollTop = $('term').scrollHeight;
-}
-
-function setConn(kind, text) {
-  $('dot').className = 'dot' + (kind === 'on' ? ' on' : kind === 'busy' ? ' busy' : '');
-  $('status').textContent = text;
-  $('btnConnect').disabled = kind !== 'off';
-  $('btnDisconnect').disabled = kind !== 'on';
-  document.querySelectorAll('.need').forEach((b) => (b.disabled = kind !== 'on'));
-}
-
-function showState(s) {
-  $('kvState').textContent = STATE_HE[s.state] || s.state;
-  $('kvSaved').textContent = s.mac ? (s.name ? s.name + '  ' : '') + s.mac : 'אין';
-  $('kvSaved').className = 'mono';
-  $('demoTag').textContent = s.demo ? 'הדגמה פועלת' : 'הדגמה כבויה';
-  $('demoTag').className = 'tag' + (s.demo ? ' on' : '');
-  $('btnDemo').textContent = s.demo ? 'כבה הדגמה' : 'הפעל הדגמה';
-}
-
-// ---------- bridge events ----------
-bridge.addEventListener('log', (e) => log(e.detail));
-bridge.addEventListener('sent-cmd', (e) => log('פקודה ← ' + e.detail, 'l-out'));
-bridge.addEventListener('state', (e) => showState(e.detail));
-bridge.addEventListener('event', (e) => {
-  const l = e.detail;
-  const cls = l.startsWith('ERR|') || l === 'AUTH|FAIL' ? 'l-err' : l.startsWith('LOG|') ? 'l-sys' : 'l-in';
-  log('אירוע → ' + l, cls);
-  if (l.startsWith('DEV|')) addDevice(l);
-  if (l.startsWith('SCAN_DONE|')) {
-    $('btnScan').textContent = 'סרוק';
-    if (l === 'SCAN_DONE|0') $('devs').innerHTML = '<div class="empty">לא נמצאו מכשירים. ודא שהמכשיר דלוק וקרוב.</div>';
-  }
-});
-bridge.addEventListener('data', (e) => term(e.detail, 'l-in'));
-bridge.addEventListener('disconnected', () => { setConn('off', 'החיבור לבקר נותק'); log('הבקר התנתק', 'l-err'); });
-
-// ---------- connection ----------
-$('btnConnect').onclick = async () => {
-  if (!Bridge.supported()) { $('noBt').style.display = 'block'; return; }
-  try {
-    setConn('busy', 'מתחבר לבקר...');
-    await bridge.connect();
-    setConn('on', 'מחובר לבקר');
-    log('מחובר לבקר, שני הערוצים פעילים', 'l-ok');
-    await bridge.command('STATUS');
-  } catch (err) {
-    log('שגיאה: ' + err.message, 'l-err');
-    bridge.disconnect();
-    setConn('off', 'לא מחובר לבקר');
-  }
-};
-$('btnDisconnect').onclick = () => bridge.disconnect();
-
-// ---------- bridge buttons ----------
-const safe = (fn) => async () => { try { await fn(); } catch (e) { log('שגיאה: ' + e.message, 'l-err'); } };
-$('btnSelf').onclick = safe(async () => {
-  const p = bridge.collectEvents('SELF|', (l) => l === 'SELF|done', 6000);
-  await bridge.command('SELFTEST');
-  const lines = await p;
-  const bad = lines.some((l) => /FAIL|CRASH|WATCHDOG|BROWNOUT/.test(l));
-  log(bad ? 'הבדיקה העצמית מצאה בעיה, ראה למעלה' : 'הבדיקה העצמית תקינה', bad ? 'l-err' : 'l-ok');
-});
-$('btnStats').onclick = safe(() => bridge.command('STATS'));
-$('btnBonds').onclick = safe(() => bridge.command('BONDS'));
-$('btnReboot').onclick = safe(() => bridge.command('REBOOT'));
-$('chkLog').onchange = safe(() => bridge.command($('chkLog').checked ? 'LOG|ON' : 'LOG|OFF'));
-
-// ---------- devices ----------
-const seen = new Set();
-function addDevice(line) {
-  const [, mac, rssi, name] = line.split('|');
-  if (seen.has(mac)) return;
-  if (!seen.size) $('devs').innerHTML = '';
-  seen.add(mac);
-  const row = document.createElement('div');
-  row.className = 'dev';
-  row.innerHTML = '<div><div class="name"></div><div class="meta mono"></div></div>';
-  row.querySelector('.name').textContent = name && name !== '-' ? name : 'ללא שם';
-  row.querySelector('.meta').textContent = mac + '   ' + rssi + ' dBm';
-  const b = document.createElement('button');
-  b.className = 'small'; b.textContent = 'התחבר';
-  b.onclick = safe(async () => {
-    const pin = $('pin').value.trim() || '1234';
-    log('מתחבר ל' + (name || mac) + ' עם קוד ' + pin);
-    const p = bridge.waitEvent((l) => l.startsWith('SAVED|') || l.startsWith('ERR|connect') || l.startsWith('ERR|bad'), 20000);
-    await bridge.command('CONNECT|' + mac + '|' + pin);
-    const r = await p;
-    log(r.startsWith('SAVED|') ? 'המכשיר מחובר ונשמר. הבקר יתחבר אליו לבד בהדלקה הבאה.' : 'החיבור נכשל. בדוק את קוד הצימוד ושהמכשיר לא מחובר לטלפון אחר.',
-        r.startsWith('SAVED|') ? 'l-ok' : 'l-err');
-  });
-  row.appendChild(b);
-  $('devs').appendChild(row);
-}
-$('btnScan').onclick = safe(async () => {
-  seen.clear();
-  $('devs').innerHTML = '<div class="empty">סורק, זה לוקח בערך שתים עשרה שניות...</div>';
-  $('btnScan').textContent = 'סורק...';
-  await bridge.command('SCAN');
-});
-$('btnDevDisconnect').onclick = safe(() => bridge.command('DISCONNECT'));
-$('btnForget').onclick = safe(() => bridge.command('FORGET'));
-
-// ---------- demo ----------
-$('btnDemo').onclick = safe(() => bridge.command(bridge.last.demo ? 'DEMO|OFF' : 'DEMO|ON'));
-
-// ---------- terminal ----------
-async function sendLine(text) {
-  const eol = $('chkCR').checked ? '\r' : '';
-  term(text + '\n', 'l-out');
-  await bridge.send(text + eol);
-}
-$('btnSend').onclick = safe(() => sendLine($('txt').value));
-$('txt').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSend').click(); });
-document.querySelectorAll('.q').forEach((b) => (b.onclick = safe(() => sendLine(b.dataset.q))));
-
-// ---------- automatic test ----------
-function testRow(text) {
-  const d = document.createElement('div');
-  d.textContent = '… ' + text;
-  $('tests').appendChild(d);
-  return {
-    pass(extra = '') { d.className = 'pass'; d.textContent = 'עבר: ' + text + (extra ? '  (' + extra + ')' : ''); },
-    fail(extra = '') { d.className = 'fail'; d.textContent = 'נכשל: ' + text + (extra ? '  (' + extra + ')' : ''); },
-  };
-}
-async function step(name, fn) {
-  const r = testRow(name);
-  const t0 = performance.now();
-  try {
-    const extra = await fn();
-    r.pass((extra ? extra + ', ' : '') + Math.round(performance.now() - t0) + ' מ"ש');
-    return true;
-  } catch (e) {
-    r.fail(e.message);
-    log('בדיקה נכשלה: ' + name + ': ' + e.message, 'l-err');
-    return false;
-  }
-}
-
-$('btnAuto').onclick = safe(async () => {
-  if (busy) return;
-  busy = true;
-  try { await autoTest(); } finally { busy = false; }
-});
-async function autoTest() {
-  $('tests').innerHTML = '';
-  let usedDemo = false;
-  let ok = 0, total = 0;
-  const run = async (n, f) => { total++; if (await step(n, f)) ok++; };
-
-  await run('בקר עונה לבדיקת דופק', async () => { await bridge.request('PING', 'PONG'); });
-  await run('בדיקה עצמית של הבקר', async () => {
-    const p = bridge.collectEvents('SELF|', (l) => l === 'SELF|done', 6000);
-    await bridge.command('SELFTEST');
-    const lines = await p;
-    const bad = lines.find((l) => /FAIL|CRASH|WATCHDOG|BROWNOUT/.test(l));
-    if (bad) throw new Error(bad);
-    const heap = (lines.join(' ').match(/heap=(\d+)/) || [])[1];
-    return heap ? 'זיכרון פנוי ' + heap : '';
-  });
-
-  if (!bridge.last.demo && bridge.last.state !== 'CONNECTED') {
-    await run('מפעיל מצב הדגמה לבדיקה', async () => { await bridge.request('DEMO|ON', 'DEMO|ON'); usedDemo = true; });
-  }
-  const mode = usedDemo || bridge.last.demo ? 'הדגמה' : 'מתאם אמיתי';
-  log('בדיקת נתונים מול: ' + mode);
-
-  const q = async (cmd, re, timeout = 4000) => {
-    const r = await bridge.query(cmd, { timeoutMs: timeout });
-    const clean = r.replace(/\r/g, ' ').replace(/>/g, '').trim();
-    if (!re.test(clean)) throw new Error('תשובה לא צפויה: ' + clean);
-    return clean.slice(0, 40);
-  };
-  await run('איפוס המתאם', () => q('ATZ', /ELM327/i, 6000));
-  await run('כיבוי הד', () => q('ATE0', /OK/));
-  await run('זיהוי המתאם', () => q('ATI', /ELM/i));
-  await run('מתח מצבר', () => q('ATRV', /\d+(\.\d+)?V/i));
-  await run('תקשורת עם מחשב הרכב', () => q('0100', /41 ?00/, 8000));
-  await run('סיבובי מנוע', () => q('010C', /41 ?0C/));
-  await run('קריאת קודי תקלה', () => q('03', /43/));
-  await run('מהירות תגובה, עשרים שאילתות', async () => {
-    const t0 = performance.now();
-    for (let i = 0; i < 20; i++) await q('010C', /41 ?0C/);
-    return 'ממוצע ' + Math.round((performance.now() - t0) / 20) + ' מ"ש לשאילתה';
-  });
-  if (usedDemo) await run('מכבה מצב הדגמה', async () => { await bridge.request('DEMO|OFF', 'DEMO|OFF'); });
-
-  const d = document.createElement('div');
-  d.className = ok === total ? 'pass' : 'fail';
-  d.textContent = 'סיכום: ' + ok + ' מתוך ' + total + ' עברו, מול ' + mode;
-  $('tests').appendChild(d);
-  log(d.textContent, ok === total ? 'l-ok' : 'l-err');
-}
-
-// ---------- log ----------
-$('btnClear').onclick = () => { $('log').innerHTML = ''; $('term').innerHTML = ''; logLines.length = 0; };
-$('btnCopy').onclick = async () => {
-  const text = logLines.join('\n') + '\n\n--- tests ---\n' + $('tests').innerText;
-  try { await navigator.clipboard.writeText(text); log('היומן הועתק', 'l-ok'); }
-  catch (_) { log('לא הצלחתי להעתיק. אפשר לצלם את המסך.', 'l-err'); }
-};
-
-// ---------- start ----------
-setConn('off', 'לא מחובר לבקר');
-if (!Bridge.supported()) {
-  $('noBt').style.display = 'block';
-  log('לא נמצאה תמיכה בבלוטות\'. בדוק שהתוסף מופעל ומאושר לאתר הזה.', 'l-err');
-} else {
-  log('הדפדפן תומך בבלוטות\'. לחץ על התחבר לבקר.');
-}
+  import { boot } from './shared/ui.js';
+  boot({ swPath: './sw.js' });
 </script>
 </body>
 </html>
