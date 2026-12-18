@@ -1,5 +1,6 @@
 // ui.js - small helpers shared by both apps: routing, dialogs, toasts, sharing, storage.
 import { sfx, go } from './fx.js';
+export { sfx };
 
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,14 +26,47 @@ export function router(defaultId, { onRoute = () => {} } = {}) {
     go(target, { wipe: !first });
     onRoute(target);
   };
+  for (const id of screens) document.getElementById(id).addEventListener('enter', (e) => animateIn(e.currentTarget));
   addEventListener('hashchange', route);
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
-    if (g) { e.preventDefault(); sfx.click(); location.hash = g.dataset.go; }
-    if (e.target.closest('.tabbar a, .btn, .tile, .chipbtn, .pair')) sfx.unlock();
+    if (g) { e.preventDefault(); location.hash = g.dataset.go; }
+    // every press makes a sound, unless the element plays its own
+    const hit = e.target.closest('button, a, .tile, .code, .dev, label, select');
+    if (hit && !hit.disabled && !hit.closest('[data-quiet]')) {
+      if (hit.closest('.btn.fill')) sfx.stamp(); else sfx.click();
+    }
   });
   route();
   return { get current() { return current; }, show: (id) => { location.hash = id; } };
+}
+
+/** Stagger the cards, tiles and buttons of a screen in, like stickers slapped on a wall. */
+export function animateIn(root) {
+  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = root.querySelectorAll('.card, .tile, .mini, .dev, .rep, .stack > .btn, .dos, .gauge, .chips, .field, .steps li, .label');
+  let i = 0;
+  for (const el of els) {
+    if (el.offsetParent === null) continue;
+    el.classList.remove('rise'); void el.offsetWidth;
+    el.style.animationDelay = Math.min(i++ * 45, 600) + 'ms';
+    el.classList.add('rise');
+  }
+}
+
+/** Set a status chip; it pops when its text changes. */
+export function setChip(el, text, cls) {
+  const changed = el.textContent !== text;
+  el.textContent = text;
+  el.className = 'chip ' + cls + (changed ? ' bump' : '');
+  if (changed) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+
+/** Put a value in an element; it flashes when the value changes. */
+export function setVal(el, text) {
+  if (!el || el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
 }
 
 // ---------- toast ----------
@@ -44,6 +78,7 @@ export function toast(msg, kind = '') {
   t.className = 'toast ' + kind;
   t.textContent = msg;
   document.body.appendChild(t);
+  if (kind === 'bad') sfx.err(); else if (kind === 'ok') sfx.ok(); else sfx.tick();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.remove(), 2600);
 }
@@ -60,7 +95,7 @@ function modalShell() {
 export function ask({ title, text = '', textRtl = '', ok = 'OK', cancel = 'CANCEL', danger = false }) {
   return new Promise((resolve) => {
     const m = modalShell();
-    m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">
+    m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" data-quiet>
       <h3>${esc(title)}</h3>
       ${text ? `<p>${esc(text)}</p>` : ''}
       ${textRtl ? `<p dir="rtl">${esc(textRtl)}</p>` : ''}
@@ -68,7 +103,7 @@ export function ask({ title, text = '', textRtl = '', ok = 'OK', cancel = 'CANCE
         <button class="btn fill ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button>
         ${cancel ? `<button class="btn slim" data-r="0">${esc(cancel)}</button>` : ''}
       </div></div>`;
-    sfx.click();
+    sfx.glitch();
     m.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]');
       if (!b && e.target !== m) return;
@@ -83,7 +118,7 @@ export function ask({ title, text = '', textRtl = '', ok = 'OK', cancel = 'CANCE
 /** Read-only DOS window with text (rtl for Hebrew reports). Returns the body element. */
 export function dosView({ title, text = '', rtl = false, actions = [] }) {
   const m = modalShell();
-  m.innerHTML = `<div class="dos">
+  m.innerHTML = `<div class="dos" data-quiet>
     <div class="bar" dir="ltr"><span>${esc(title)}</span><button data-close>[X] CLOSE</button></div>
     <div class="body ${rtl ? 'rtl' : ''}"></div>
     ${actions.length ? `<div class="stack" style="padding:0 12px 14px;margin-top:4px">${actions.map((a, i) => `<button class="btn slim" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}
@@ -202,9 +237,17 @@ export function boot({ swPath = '../sw.js' } = {}) {
   }
 }
 
+export const standalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+if (standalone) document.documentElement.classList.add('standalone');
+
 export function bluetoothBanner(el) {
   if (navigator.bluetooth) { el.classList.add('hidden'); return true; }
   el.classList.remove('hidden');
+  if (standalone) {
+    el.innerHTML = 'This home screen app has no Bluetooth: iPhone does not run Safari extensions here. ' +
+      'Demo, reports and the fuel log work. To connect to the bridge, <a href="x-safari-' + esc(location.href) + '" style="color:#fff"><b>open it in Safari</b></a>.';
+    return false;
+  }
   el.innerHTML = 'No Bluetooth in this browser. Open this page in <b>Safari</b> with the <b>beacio</b> extension allowed for this site. ' +
     'If you opened it from the home screen icon, delete the icon and add it again with <b>Open as Web App</b> turned off. ' +
     'You can still try <b>DEMO</b> mode.';

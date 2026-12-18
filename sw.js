@@ -1,5 +1,5 @@
 // sw.js - keeps both apps working with no reception (garage). Cache first, refresh in the background.
-const CACHE = 'punk-c8dacc5c01';
+const CACHE = 'punk-25b6d255c3';
 const FILES = [
 "./",
 "./assets/arrow.webp",

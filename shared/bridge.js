@@ -25,6 +25,24 @@ export function parseState(line) {
   };
 }
 
+/** Turn the beacio extension's setup errors into steps the person can follow.
+ *  A plain NotFoundError (chooser cancelled) is passed through so the apps can stay quiet about it. */
+export function friendlyError(e) {
+  const msg = String(e && e.message || e);
+  let text = null;
+  if (msg === 'User has not enabled Web Bluetooth for this origin.') {
+    text = 'Bluetooth is not allowed on this site yet. In Safari tap the page menu next to the address, choose beacio, turn on Enable Web Bluetooth, then tap CONNECT again.';
+  } else if (msg === 'Reload this page and try again.' || msg === 'Beacio activation timed out') {
+    text = 'The Bluetooth extension needs a fresh start. Reload this page, then tap CONNECT again.';
+  } else if (e && (e.name === 'SecurityError' || e.name === 'NotAllowedError')) {
+    text = 'Bluetooth was blocked. Check that Bluetooth is on and that beacio is allowed for this site, then try again.';
+  }
+  if (!text) return e;
+  const out = new Error(text);
+  out.name = 'BridgeSetupError';
+  return out;
+}
+
 export class Bridge extends EventTarget {
   constructor() {
     super();
@@ -60,10 +78,14 @@ export class Bridge extends EventTarget {
 
   async connect() {
     if (!Bridge.supported()) throw new Error('This browser has no Web Bluetooth. Open the page in Safari with the beacio extension turned on.');
-    this.device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [UUID.NUS] }, { namePrefix: 'OBD Bridge' }],
-      optionalServices: [UUID.NUS, UUID.CTRL],
-    });
+    try {
+      this.device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [UUID.NUS] }, { namePrefix: 'OBD Bridge' }],
+        optionalServices: [UUID.NUS, UUID.CTRL],
+      });
+    } catch (e) {
+      throw friendlyError(e);
+    }
     if (!this.device._bridgeHooked) {
       this.device.addEventListener('gattserverdisconnected', () => this.onGattDisconnected());
       this.device._bridgeHooked = true;
@@ -78,6 +100,10 @@ export class Bridge extends EventTarget {
   }
 
   async attach() {
+    try { return await this.attachInner(); } catch (e) { throw friendlyError(e); }
+  }
+
+  async attachInner() {
     this.emit('log', 'bridge picked: ' + (this.device.name || 'no name'));
     const server = await this.device.gatt.connect();
     const nus = await server.getPrimaryService(UUID.NUS);

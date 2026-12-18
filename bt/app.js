@@ -1,9 +1,9 @@
 // BLUETOOTH - general serial terminal through the ESP32 bridge.
 import { Bridge, sleep } from '../shared/bridge.js';
 import { sfx, glitch } from '../shared/fx.js';
-import { $, esc, router, toast, ask, shareText, copyText, prefs, boot, bluetoothBanner, clock, stamp } from '../shared/ui.js';
+import { $, esc, router, toast, ask, shareText, copyText, prefs, boot, bluetoothBanner, clock, stamp, setChip, setVal } from '../shared/ui.js';
 
-const VERSION = 'bt 1.0';
+const VERSION = 'bt 1.1';
 const COMMON_PINS = ['1234', '0000', '6789', '1111'];
 const DEFAULT_MACROS = [['AT', 'AT'], ['ATI', 'ATI'], ['ATZ', 'ATZ'], ['VOLTS', 'ATRV'], ['0100', '0100'], ['RPM', '010C'], ['VERSION', 'AT+VERSION?']];
 
@@ -38,7 +38,7 @@ function paint() {
   $('hBridge').textContent = on ? 'connected' : 'not connected';
   $('hBridge').className = on ? 'ok' : 'dim';
   const [dt, dc] = deviceText();
-  $('hDevice').textContent = dt; $('hDevice').className = dc;
+  setVal($('hDevice'), dt); $('hDevice').className = dc;
   $('hSaved').textContent = on ? (s.mac ? (s.name || s.mac) : 'none') : '-';
   $('hSaved').className = on && s.mac ? '' : 'dim';
   $('hOff').classList.toggle('hidden', on);
@@ -52,7 +52,7 @@ function paint() {
   else if (!s.mac) hint = 'No device yet. Tap FIND A DEVICE.';
   $('hHint').textContent = hint;
 
-  const chip = (el, text, cls) => { el.textContent = text; el.className = 'chip ' + cls; };
+  const chip = setChip;
   const ready = bridge.deviceReady;
   const chipTxt = !on ? 'no bridge' : s.demo ? 'demo' : s.state === 'CONNECTED' ? (s.name || 'device') : WORDS[s.state] || s.state.toLowerCase();
   const chipCls = !on ? 'off' : ready ? 'ok' : s.state === 'FAILED' ? 'bad' : s.state === 'IDLE' ? 'off' : 'busy';
@@ -101,7 +101,17 @@ async function connectBridge() {
 $('btnBridge').onclick = connectBridge;
 
 let userClosed = false;
-bridge.addEventListener('state', paint);
+let lastState = '';
+bridge.addEventListener('state', (e) => {
+  const s = e.detail.state;
+  if (s !== lastState) {
+    if (s === 'CONNECTED') sfx.connect();
+    else if (s === 'FAILED') sfx.err();
+    else if (s === 'CONNECTING' || s === 'SCANNING') sfx.spray();
+  }
+  lastState = s;
+  paint();
+});
 bridge.addEventListener('connected', paint);
 bridge.addEventListener('disconnected', async () => {
   scanning = false; connecting = false;
@@ -169,7 +179,7 @@ $('btnScan').onclick = async () => {
   $('scanTxt').textContent = 'Listening for devices, about 12 seconds...';
   sfx.spray();
   try {
-    const list = await bridge.scan((d) => { found.set(d.mac, d); paintDevices(); });
+    const list = await bridge.scan((d) => { found.set(d.mac, d); paintDevices(); sfx.ok(); });
     $('scanTxt').textContent = list.length ? `Found ${list.length}. Tap CONNECT on yours.` : 'Nothing found. Is the device on and not connected to something else?';
     list.length ? sfx.ok() : sfx.err();
   } catch (e) {
@@ -233,8 +243,10 @@ function termLine(text, cls) {
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
 const show = (s) => s.replace(/\r\n|\r|\n/g, '\n');
 
+let lastTick = 0;
 bridge.addEventListener('raw', (e) => {
   const bytes = e.detail;
+  if (performance.now() - lastTick > 90) { sfx.tick(); lastTick = performance.now(); }
   if (P.hexView) { termLine(hex(bytes), 'r'); rxLine = null; return; }
   const text = new TextDecoder().decode(bytes).replace(/\r\n?/g, '\n');
   const parts = text.split('\n');

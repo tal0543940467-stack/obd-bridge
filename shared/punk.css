@@ -243,3 +243,30 @@ select.in { color: var(--vga-white); -webkit-appearance: none; appearance: none;
 .tile:nth-child(3n+1) i { --c: var(--acid); } .tile:nth-child(3n+2) i { --c: var(--teal); } .tile:nth-child(3n) i { --c: var(--mag); }
 
 .version { text-align: center; color: #5b5263; font-size: 12px; margin-top: 26px; }
+
+/* ================= app feel ================= */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+input, textarea, .dos .body, .kv dd, .selectable { -webkit-user-select: text; user-select: text; }
+.screen { overscroll-behavior: contain; }
+button, a { -webkit-touch-callout: none; }
+
+/* things slide in when a screen opens (backwards fill keeps each element's own tilt afterwards) */
+.rise { animation: rise .5s cubic-bezier(.2,1.35,.4,1) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px) rotate(-2.5deg) scale(.96); } }
+/* a value that just changed flashes */
+.tick { animation: tick .45s ease-out; }
+@keyframes tick { 0% { filter: brightness(2.2); text-shadow: 0 0 10px currentColor; } 100% { filter: none; text-shadow: none; } }
+.chip.bump { animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
+/* buttons breathe a little while something runs */
+.btn.fill:not([disabled]) { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 22px -6px var(--main); } }
+.btn:active, .tile:active, .chipbtn:active, .pair:active { filter: brightness(1.25); }
+.tabbar a:active i { transform: scale(.8) rotate(-8deg); }
+.tabbar a i { transition: transform .12s; }
+.toast { animation: toastin .35s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes toastin { from { transform: translateY(30px) rotate(-6deg) scale(.7); opacity: 0; } to { transform: rotate(-1.5deg); } }
+.modal.on { animation: fadein .2s both; }
+@keyframes fadein { from { opacity: 0; } }
+.standalone-hint { display: none; }
+/* inside a home screen app there is no launcher to go back to */
+.standalone a.back[href="../"] { visibility: hidden; }

@@ -1,13 +1,13 @@
 // OBD SCAN - car diagnostics through the ESP32 bridge. Logic ported from Tal's Mac app.
 import { Bridge, ElmLink, sleep } from '../shared/bridge.js';
 import { sfx, glitch, typeOut } from '../shared/fx.js';
-import { $, esc, router, toast, ask, dosView, shareText, copyText, prefs, boot, bluetoothBanner, FileStore, wake, clock, stamp, pad2 } from '../shared/ui.js';
+import { $, esc, router, toast, ask, dosView, shareText, copyText, prefs, boot, bluetoothBanner, FileStore, wake, clock, stamp, pad2, setChip, setVal } from '../shared/ui.js';
 import { OBDEngine, PIDs, Mode06, allEntries, DTCKind } from './core.js';
 import { DTCDatabase, ReportWriter } from './dtc.js';
 import { DriveAnalyzer, Fuel, FuelHistory, verdictMark } from './analysis.js';
 import { Mazda2Simulator } from './sim.js';
 
-const VERSION = 'obd 1.0';
+const VERSION = 'obd 1.1';
 const P = prefs('obd-prefs', { pins: '1234, 0000, 6789, 1111' });
 const files = new FileStore('obd-scan');
 const bridge = new Bridge();
@@ -91,15 +91,15 @@ function paint() {
     else if (st.mac) { ad = (st.name || st.mac) + ', waiting'; adc = 'warn'; }
     else { ad = 'none saved'; }
   }
-  $('gAdapter').textContent = ad; $('gAdapter').className = adc;
+  setVal($('gAdapter'), ad); $('gAdapter').className = adc;
 
   let car = '-', carc = 'dim';
   if (S.initState === 'running') { car = 'talking to the car...'; carc = 'warn'; }
   else if (S.initState === 'noCar') { car = 'no answer, ignition on?'; carc = 'bad'; }
   else if (S.initState === 'noAdapter') { car = 'adapter does not answer'; carc = 'bad'; }
   else if (isReady()) { car = S.protocol || 'connected'; carc = 'ok'; }
-  $('gCar').textContent = car; $('gCar').className = carc;
-  $('gBat').textContent = S.volts || '-';
+  setVal($('gCar'), car); $('gCar').className = carc;
+  setVal($('gBat'), S.volts || '-');
   const vn = parseFloat(S.volts);
   $('gBat').className = !S.volts ? 'dim' : vn < 11.8 ? 'bad' : vn < 12.3 ? 'warn' : 'ok';
 
@@ -140,7 +140,7 @@ function paint() {
   for (const id of ['tScan']) $(id).disabled = !!S.busy || !!S.recording;
 
   // chips
-  const chip = (el, text, cls) => { el.textContent = text; el.className = 'chip ' + cls; };
+  const chip = setChip;
   const linkTxt = demo ? 'demo' : isReady() ? 'car ready' : on ? 'no car' : 'offline';
   const linkCls = isReady() ? 'ok' : on || demo ? 'busy' : 'off';
   chip($('chipTools'), linkTxt, linkCls);
@@ -220,7 +220,17 @@ $('btnLeave').onclick = async () => {
 };
 
 let userClosed = false;
-bridge.addEventListener('state', () => { onBridgeState(); paint(); });
+let lastState = '';
+bridge.addEventListener('state', (e) => {
+  const s = e.detail.state;
+  if (s !== lastState && S.mode === 'bridge') {
+    if (s === 'CONNECTED') sfx.connect();
+    else if (s === 'FAILED') sfx.err();
+    else if (s === 'CONNECTING' || s === 'SCANNING') sfx.spray();
+  }
+  lastState = s;
+  onBridgeState(); paint();
+});
 bridge.addEventListener('connected', paint);
 bridge.addEventListener('event', (e) => {
   const l = e.detail;
@@ -307,7 +317,7 @@ $('btnAdScan').onclick = async () => {
   $('adScanTxt').textContent = 'Listening for the adapter, about 12 seconds...';
   sfx.spray();
   try {
-    const list = await bridge.scan((d) => { adFound.set(d.mac, d); paintAdList(); });
+    const list = await bridge.scan((d) => { adFound.set(d.mac, d); paintAdList(); sfx.ok(); });
     $('adScanTxt').textContent = list.length ? `Found ${list.length}. Tap CONNECT on the adapter.` : 'Nothing found. Ignition on? Some adapters only show up for a minute after power.';
     list.length ? sfx.ok() : sfx.err();
   } catch (e) { $('adScanTxt').textContent = 'Scan did not finish: ' + e.message; sfx.err(); }
@@ -386,6 +396,7 @@ async function runScan() {
     S.busy = '';
     const n = allEntries(rep).length;
     $('scanTitle').textContent = n ? `${n} FOUND` : 'ALL CLEAN';
+    glitch($('scanTitle'));
     n ? sfx.glitch() : sfx.ok();
     paintFaults();
     setTimeout(() => { if (nav.current === 'scan') location.hash = 'faults'; }, 900);
@@ -612,8 +623,9 @@ function fmtVal(p, v) {
 function setMini(el, text, cls = '') {
   if (!el) return;
   const v = el.querySelector('.val');
-  v.textContent = text;
-  v.className = 'val ' + cls;
+  const want = 'val ' + cls;
+  if (v.className.replace(' tick', '').trim() !== want.trim()) v.className = want;
+  setVal(v, text);
 }
 
 // fuel bookkeeping during live/recording (same as the Mac app)
@@ -711,6 +723,7 @@ async function startPolling(record) {
 $('btnLive').onclick = () => {
   if (S.live && !S.recording) { stopLive(); return; }
   tlog('live data started');
+  sfx.connect();
   startPolling(false);
 };
 

@@ -2,7 +2,12 @@
 export const sfx = (() => {
   let ctx = null;
   let muted = false;
-  try { muted = localStorage.getItem('punk-muted') === '1'; } catch (_) {}
+  try { muted = localStorage.getItem('punk-sound') === 'off'; } catch (_) {}
+
+  // iPhone: sound may only start after a touch. Mix with music (CarPlay) instead of stopping it.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
+  const wake = () => { ac(); };
+  for (const ev of ['pointerdown', 'touchstart', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
 
   function ac() {
     if (!ctx) {
@@ -45,7 +50,7 @@ export const sfx = (() => {
 
   return {
     get muted() { return muted; },
-    toggle() { muted = !muted; try { localStorage.setItem('punk-muted', muted ? '1' : '0'); } catch (_) {} return muted; },
+    toggle() { muted = !muted; try { localStorage.setItem('punk-sound', muted ? 'off' : 'on'); } catch (_) {} return muted; },
     unlock: ac,
     click() { tone(1400, 0.025, { vol: 0.05 }); },
     stamp() { noise(0.09, { vol: 0.25, freq: 400, type: 'lowpass' }); tone(90, 0.12, { type: 'sine', vol: 0.3, slide: -40 }); },
